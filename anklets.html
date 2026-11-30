@@ -228,7 +228,7 @@ class="anklet-collection">
 </h2>
 
 
-<div class="anklet-products">
+<div id="categoryProductsContainer" class="anklet-products">
 
 
 <!-- ANKLET 1 -->
@@ -372,6 +372,12 @@ Close
 
 
 <script src="script.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    loadCategoryProducts("Anklets", "anklet-product.html");
+});
+</script>
 
 </body>
 
