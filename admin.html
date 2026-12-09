@@ -932,174 +932,119 @@
                     </section>
 
 
-                    <!-- ADD PRODUCT -->
+     
+<!-- ADD PRODUCT -->
 
-                    <section
-                        id="addProductPanel"
-                        class="panel"
-                    >
+<section id="addProductPanel" class="panel">
 
-                        <div class="panel-header">
+    <div class="panel-header">
+        <h2>Add New Product</h2>
+        <p>Add a new product to your Masumi Creation store.</p>
+    </div>
 
-                            <h2>
-                                Add New Product
-                            </h2>
+    <div class="form-grid">
 
-                            <p>
-                                Add a new product to your Masumi Creation store.
-                            </p>
+        <input type="hidden" id="editingProductId" value="">
 
-                        </div>
+        <!-- PRODUCT NAME -->
+        <div class="form-group">
+            <label>Product Name</label>
+            <input
+                id="productName"
+                type="text"
+                placeholder="Example: Golden Pearl Necklace"
+            >
+        </div>
 
+        <!-- CATEGORY -->
+        <div class="form-group">
+            <label>Category</label>
+            <select id="productCategory">
+                <option value="">Select Category</option>
+                <option>Necklaces</option>
+                <option>Earrings</option>
+                <option>Hair Accessories</option>
+                <option>Watches</option>
+                <option>Blouses</option>
+                <option>Anklets</option>
+                <option>Cosmetics</option>
+            </select>
+        </div>
 
-                        <div class="form-grid">
-                        <input type="hidden" id="editingProductId" value="">
+        <!-- PRICE -->
+        <div class="form-group">
+            <label>Price</label>
+            <input
+                id="productPrice"
+                type="number"
+                placeholder="Enter price"
+            >
+        </div>
 
-                            <div class="form-group">
+        <!-- PRODUCT BADGE -->
+        <div class="form-group">
+            <label>Product Badge</label>
+            <select id="productBadge">
+                <option>No Badge</option>
+                <option>BEST SELLER</option>
+                <option>NEW</option>
+                <option>FEATURED</option>
+            </select>
+        </div>
 
-                                <label>
-                                    Product Name
-                                </label>
+        <!-- MAIN PRODUCT IMAGE -->
+        <div class="form-group full">
+            <label>Product Image</label>
+            <input
+                id="productImage"
+                type="file"
+                accept="image/*"
+            >
+        </div>
 
-                              <input
-                                id="productName"
-                                type="text"
-                                placeholder="Example: Golden Pearl Necklace"
-                                >
+        <!-- PRODUCT COLOUR VARIANTS -->
+        <div class="form-group full">
+            <label>Product Colours (Optional)</label>
 
-                            </div>
+            <p style="font-size:12px; color:#888; margin-bottom:12px;">
+                Add different colours and upload a separate image for each colour.
+            </p>
 
-                           
+            <div id="productVariantsContainer"></div>
 
-                            <div class="form-group">
+            <button
+                type="button"
+                onclick="addProductVariantField()"
+                style="margin-top:12px; padding:10px 16px; border:1px solid #b88a44; border-radius:8px; background:white; color:#7a1f2b; cursor:pointer;"
+            >
+                + Add Colour
+            </button>
+        </div>
+        <!-- END PRODUCT COLOUR VARIANTS -->
 
-                                <label>
-                                    Category
-                                </label>
+        <!-- PRODUCT DESCRIPTION -->
+        <div class="form-group full">
+            <label>Product Description</label>
+            <textarea
+                id="productDescription"
+                placeholder="Enter product description..."
+            ></textarea>
+        </div>
 
-                                <select id="productCategory">
+    </div>
 
-                                    <option value="">
-                                        Select Category
-                                    </option>
+    <!-- SAVE PRODUCT BUTTON -->
+    <button
+        class="save-product-btn"
+        onclick="saveProduct()"
+    >
+        Save Product
+    </button>
 
-                                    <option>
-                                        Necklaces
-                                    </option>
+</section>
 
-                                    <option>
-                                        Earrings
-                                    </option>
-
-                                    <option>
-                                        Hair Accessories
-                                    </option>
-
-                                    <option>
-                                        Watches
-                                    </option>
-
-                                    <option>
-                                        Blouses
-                                    </option>
-
-                                    <option>
-                                        Anklets
-                                    </option>
-
-                                    <option>
-                                        Cosmetics
-                                    </option>
-
-                                </select>
-
-                            </div>
-
-
-                            <div class="form-group">
-
-                                <label>
-                                    Price
-                                </label>
-
-                               <input
-                                   id="productPrice"
-                                   type="number"
-                                   placeholder="Enter price"
-                                 >
-
-                            </div>
-
-
-                            <div class="form-group">
-
-                                <label>
-                                    Product Badge
-                                </label>
-
-                                <select id="productBadge">
-
-                                    <option>
-                                        No Badge
-                                    </option>
-
-                                    <option>
-                                        BEST SELLER
-                                    </option>
-
-                                    <option>
-                                        NEW
-                                    </option>
-
-                                    <option>
-                                        FEATURED
-                                    </option>
-
-                                </select>
-
-                            </div>
-
-
-                            <div class="form-group full">
-
-                                <label>
-                                    Product Image
-                                </label>
-
-                                <input
-                                    id="productImage"
-                                    type="file"
-                                    accept="image/*"
-                                >
-
-                            </div>
-
-
-                            <div class="form-group full">
-
-                                <label>
-                                    Product Description
-                                </label>
-
-                              <textarea
-                                  id="productDescription"
-                                  placeholder="Enter product description..."
-                              ></textarea>
-
-                            </div>
-
-                        </div>
-
-
-                        <button
-                            class="save-product-btn"
-                            onclick="saveProduct()"
-                        >
-                            Save Product
-                        </button>
-
-                    </section>
-
+<!-- END ADD PRODUCT -->
+  
 
                    
 <!-- PRODUCTS -->
@@ -1316,7 +1261,52 @@
 
         }
 
+// ADD PRODUCT COLOUR FIELD
+function addProductVariantField() {
 
+    const container = document.getElementById("productVariantsContainer");
+if (!container) {
+    console.error("Product variants container not found.");
+    return;
+}
+    const variantDiv = document.createElement("div");
+
+    variantDiv.className = "product-variant-row";
+
+    variantDiv.style.display = "grid";
+    variantDiv.style.gridTemplateColumns = "1fr 1fr auto";
+    variantDiv.style.gap = "10px";
+    variantDiv.style.marginBottom = "12px";
+    variantDiv.style.alignItems = "center";
+
+    variantDiv.innerHTML = `
+        <input
+            type="text"
+            class="variant-color-name"
+            placeholder="Enter colour name (e.g. Gold)"
+        >
+
+        <input
+            type="file"
+            class="variant-color-image"
+            accept="image/*"
+        >
+
+        <button
+            type="button"
+            class="remove-variant-btn"
+            style="padding:10px; border:none; border-radius:7px; background:#7a1f2b; color:white; cursor:pointer;"
+        >
+            Remove
+        </button>
+    `;
+
+    variantDiv.querySelector(".remove-variant-btn").addEventListener("click", function() {
+        variantDiv.remove();
+    });
+
+    container.appendChild(variantDiv);
+}
      async function saveProduct() {
      
          const { data: sessionData, error: sessionError } =
