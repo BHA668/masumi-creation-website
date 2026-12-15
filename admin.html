@@ -1326,8 +1326,53 @@ if (!container) {
     const imageFile = document.getElementById("productImage").files[0];
     const description = document.getElementById("productDescription").value.trim();
 
-   const editingId =
-    document.getElementById("editingProductId").value;
+const editingId = document.getElementById("editingProductId").value;
+
+const variantRows = document.querySelectorAll(".product-variant-row");
+const variantsToSave = [];
+
+for (const row of variantRows) {
+    const colorName = row.querySelector(".variant-color-name").value.trim();
+    const colorImage = row.querySelector(".variant-color-image").files[0];
+
+    const variantId = row.dataset.variantId || null;
+    const existingImagePath = row.dataset.imageUrl || null;
+
+    // Ignore completely empty new rows.
+    if (!colorName && !colorImage && !variantId) {
+        continue;
+    }
+
+    // Every saved colour must have a name.
+    if (!colorName) {
+        alert("Please enter a colour name or remove that colour row.");
+        return;
+    }
+
+    // New colours need an image. Existing colours can keep their old image.
+    if (!colorImage && !existingImagePath) {
+        alert("Please select an image for the colour: " + colorName);
+        return;
+    }
+
+    // Prevent duplicate colour names.
+    const duplicate = variantsToSave.some(
+        variant => variant.colorName.toLowerCase() === colorName.toLowerCase()
+    );
+
+    if (duplicate) {
+        alert("Duplicate colour name: " + colorName);
+        return;
+    }
+
+    variantsToSave.push({
+        variantId: variantId,
+        colorName: colorName,
+        imageFile: colorImage,
+        existingImagePath: existingImagePath
+    });
+}
+
 
 if (!name || !category || !price || (!imageFile && !editingId) || !description) {
     alert("Please fill in all required product details and select an image for new products.");
@@ -1386,8 +1431,10 @@ if (imagePath) {
     productDetails.image_url = imagePath;
 }
 
+
 let productError;
 let updatedRows = null;
+let productId = null;
 
 if (editingId) {
     const { data, error } = await supabaseClient
@@ -1404,17 +1451,131 @@ if (editingId) {
         return;
     }
 
+    if (!productError) {
+        productId = Number(editingId);
+    }
+
 } else {
-    const { error } = await supabaseClient
+    const { data, error } = await supabaseClient
         .from("products")
-        .insert([productDetails]);
+        .insert([productDetails])
+        .select("id")
+        .single();
 
     productError = error;
+
+    if (!error) {
+        productId = data.id;
+    }
 }
 
 if (productError) {
     alert("Product save failed: " + productError.message);
     return;
+}
+
+// Save, update, and remove colour variants.
+const savedVariantIds = [];
+
+for (let i = 0; i < variantsToSave.length; i++) {
+    const variant = variantsToSave[i];
+
+    let imagePath = variant.existingImagePath;
+
+    // Upload a replacement or new colour image.
+    if (variant.imageFile) {
+        const safeFileName = variant.imageFile.name.replace(
+            /[^a-zA-Z0-9._-]/g, "-"
+        );
+
+        const filePath =
+            "variants/" + productId + "/" +
+            Date.now() + "-" + i + "-" + safeFileName;
+
+        const { data: uploadData, error: uploadError } =
+            await supabaseClient.storage
+                .from("product-images")
+                .upload(filePath, variant.imageFile);
+
+        if (uploadError) {
+            alert("Colour image upload failed for " +
+                variant.colorName + ": " + uploadError.message);
+            return;
+        }
+
+        imagePath = uploadData.path;
+    }
+
+    const variantDetails = {
+        product_id: productId,
+        color_name: variant.colorName,
+        image_url: imagePath,
+        sort_order: i
+    };
+
+    if (variant.variantId) {
+        // Update an existing colour.
+        const { error } = await supabaseClient
+            .from("product_variants")
+            .update(variantDetails)
+            .eq("id", variant.variantId)
+            .eq("product_id", productId);
+
+        if (error) {
+            alert("Could not update colour " +
+                variant.colorName + ": " + error.message);
+            return;
+        }
+
+        savedVariantIds.push(Number(variant.variantId));
+
+    } else {
+        // Insert a new colour.
+        const { data, error } = await supabaseClient
+            .from("product_variants")
+            .insert([variantDetails])
+            .select("id")
+            .single();
+
+        if (error) {
+            alert("Could not save colour " +
+                variant.colorName + ": " + error.message);
+            return;
+        }
+
+        savedVariantIds.push(Number(data.id));
+    }
+}
+
+// Delete saved colours that were removed from the form.
+if (editingId) {
+    const { data: existingVariants, error: fetchError } =
+        await supabaseClient
+            .from("product_variants")
+            .select("id")
+            .eq("product_id", productId);
+
+    if (fetchError) {
+        alert("Could not check existing colours: " + fetchError.message);
+        return;
+    }
+
+    const removedIds = (existingVariants || [])
+        .filter(variant => !savedVariantIds.includes(Number(variant.id)))
+        .map(variant => variant.id);
+
+    if (removedIds.length > 0) {
+        const { error: deleteError } = await supabaseClient
+            .from("product_variants")
+            .delete()
+            .in("id", removedIds)
+            .eq("product_id", productId);
+
+        if (deleteError) {
+            alert("Could not remove deleted colours: " + deleteError.message);
+            return;
+        }
+    }
 }
 
 if (editingId) {
@@ -1431,6 +1592,7 @@ if (editingId) {
         document.getElementById("productBadge").selectedIndex = 0;
         document.getElementById("productImage").value = "";
         document.getElementById("productDescription").value = "";
+        document.getElementById("productVariantsContainer").innerHTML = "";
         document.getElementById("editingProductId").value = "";
 
         const saveButton = document.querySelector(".save-product-btn");
@@ -1449,10 +1611,11 @@ if (editingId) {
     }
 }
     
-function editProduct(product) {
+
+async function editProduct(product) {
 
     showPanelById("addProductPanel");
-    
+
     document.getElementById("editingProductId").value = product.id;
     document.getElementById("productName").value = product.name;
     document.getElementById("productCategory").value = product.category;
@@ -1461,8 +1624,10 @@ function editProduct(product) {
     document.getElementById("productDescription").value =
         product.description || "";
 
-    // An existing image can be kept if you don't select another one.
     document.getElementById("productImage").value = "";
+
+    const container = document.getElementById("productVariantsContainer");
+    container.innerHTML = "Loading saved colours...";
 
     const saveButton = document.querySelector(".save-product-btn");
 
@@ -1470,11 +1635,74 @@ function editProduct(product) {
         saveButton.textContent = "Update Product";
     }
 
+    try {
+        const { data: variants, error } = await supabaseClient
+            .from("product_variants")
+            .select("id, color_name, image_url, sort_order")
+            .eq("product_id", product.id)
+            .order("sort_order", { ascending: true });
+
+        if (error) {
+            throw error;
+        }
+
+        container.innerHTML = "";
+
+        for (const variant of variants || []) {
+
+            const row = document.createElement("div");
+            row.className = "product-variant-row";
+            row.dataset.variantId = variant.id;
+            row.dataset.imageUrl = variant.image_url;
+            row.style.display = "grid";
+            row.style.gridTemplateColumns = "1fr 1fr auto";
+            row.style.gap = "10px";
+            row.style.marginBottom = "12px";
+            row.style.alignItems = "center";
+
+            const nameInput = document.createElement("input");
+            nameInput.type = "text";
+            nameInput.className = "variant-color-name";
+            nameInput.value = variant.color_name;
+
+            const imageInput = document.createElement("input");
+            imageInput.type = "file";
+            imageInput.className = "variant-color-image";
+            imageInput.accept = "image/*";
+
+            const removeButton = document.createElement("button");
+            removeButton.type = "button";
+            removeButton.textContent = "Remove";
+            removeButton.onclick = () => row.remove();
+
+            const preview = document.createElement("img");
+            preview.style.width = "65px";
+            preview.style.height = "65px";
+            preview.style.objectFit = "cover";
+
+            preview.src = supabaseClient.storage
+                .from("product-images")
+                .getPublicUrl(variant.image_url).data.publicUrl;
+
+            row.appendChild(nameInput);
+            row.appendChild(imageInput);
+            row.appendChild(removeButton);
+            row.appendChild(preview);
+
+            container.appendChild(row);
+        }
+
+    } catch (error) {
+        container.innerHTML = "";
+        alert("Could not load saved colours: " + error.message);
+    }
+
     document.getElementById("productName").scrollIntoView({
         behavior: "smooth",
         block: "center"
     });
 }
+
 
 async function loadProducts() {
     const message = document.getElementById("productsMessage");
