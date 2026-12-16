@@ -276,7 +276,7 @@ weddings, festivals, parties and special occasions.
 </p>
 
 
-<h2 class="product-price">
+<h2 class="product-price" id="productPrice">
 💎 Price: Contact Us
 </h2>
 
@@ -484,156 +484,142 @@ alt="Zoomed Designer Blouse">
 
 
 
-<!-- ================= PRODUCT DATA ================= -->
+
+<!-- SUPABASE CONNECTION -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
+const SUPABASE_URL = "https://nipzghcilyhowudosabm.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_HIGQwrRY5Ssz-DMhCbC3EQ_waher5Hn";
 
+const supabaseClient = supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+);
+</script>
+
+<!-- SHARED WEBSITE FUNCTIONS -->
+<script src="script.js"></script>
+
+<!-- PRODUCT DATA AND DETAILS -->
+<script>
 const blouseProducts = {
-
     1: {
         name: "Designer Blouse 01",
         image: "./image/WhatsApp Image 2026-07-21 at 10.17.27 AM (2).jpeg",
         description: "Elegant designer blouse perfect for weddings, festivals, parties and special occasions."
     },
-
     2: {
         name: "Designer Blouse 02",
         image: "./image/WhatsApp Image 2026-07-21 at 10.17.27 AM (3).jpeg",
         description: "Beautiful stylish blouse designed to complement traditional and festive outfits."
     }
-
 };
 
+const urlParams = new URLSearchParams(window.location.search);
+const adminProductId = urlParams.get("id");
+const productNumber = Number(urlParams.get("product")) || 1;
 
-const urlParams =
-    new URLSearchParams(window.location.search);
+let currentProduct = blouseProducts[productNumber];
 
+async function loadBlouseDetails() {
+    try {
+        if (adminProductId) {
+            const { data: product, error } = await supabaseClient
+                .from("products")
+                .select("id, name, category, price, image_url, description")
+                .eq("id", adminProductId)
+                .eq("category", "Blouses")
+                .single();
 
-let productNumber =
-    Number(urlParams.get("product"));
+            if (error) throw error;
 
+            currentProduct = {
+                id: product.id,
+                name: product.name,
+                price: product.price,
+                description: product.description || "",
+                image: product.image_url
+                    ? (product.image_url.startsWith("http")
+                        ? product.image_url
+                        : supabaseClient.storage
+                            .from("product-images")
+                            .getPublicUrl(product.image_url).data.publicUrl)
+                    : ""
+            };
+        }
 
-if (!blouseProducts[productNumber]) {
+        if (!currentProduct) {
+            throw new Error("Blouse product not found.");
+        }
 
-    productNumber = 1;
+        document.title = "Masumi Creation | " + currentProduct.name;
+        document.getElementById("pageTitle").innerText = currentProduct.name;
+        document.getElementById("productName").innerText = currentProduct.name;
+        document.getElementById("productDescription").innerText = currentProduct.description;
 
+        const mainImage = document.getElementById("mainImage");
+        mainImage.src = currentProduct.image;
+        mainImage.alt = currentProduct.name;
+
+        const priceElement = document.getElementById("productPrice");
+
+        if (priceElement && currentProduct.price !== undefined) {
+            priceElement.innerText =
+                "💎 Price: INR " + Number(currentProduct.price).toFixed(2);
+        }
+
+        const whatsappMessage =
+            "Hello Masumi Creation! I am interested in " +
+            currentProduct.name +
+            ". Please share the price, size and availability.";
+
+        document.getElementById("whatsappButton").href =
+            "https://wa.me/917874216100?text=" +
+            encodeURIComponent(whatsappMessage);
+
+    } catch (error) {
+        console.error("Blouse loading failed:", error);
+
+        document.getElementById("productName").innerText =
+            "Product could not be loaded";
+
+        document.getElementById("productDescription").innerText =
+            "Please refresh the page or contact Masumi Creation.";
+    }
 }
 
-
-const currentProduct =
-    blouseProducts[productNumber];
-
-
-
-/* PRODUCT INFORMATION */
-
-document.title =
-    "Masumi Creation | " +
-    currentProduct.name;
-
-
-document.getElementById("pageTitle").innerText =
-    currentProduct.name;
-
-
-document.getElementById("productName").innerText =
-    currentProduct.name;
-
-
-document.getElementById("productDescription").innerText =
-    currentProduct.description;
-
-
-document.getElementById("mainImage").src =
-    currentProduct.image;
-
-
-document.getElementById("mainImage").alt =
-    currentProduct.name;
-
-
-
-/* WHATSAPP */
-
-const whatsappNumber =
-    "917874216100";
-
-
-const whatsappMessage =
-    "Hello Masumi Creation! I am interested in " +
-    currentProduct.name +
-    ". Please share the price, size and availability.";
-
-
-document.getElementById("whatsappButton").href =
-    "https://wa.me/" +
-    whatsappNumber +
-    "?text=" +
-    encodeURIComponent(whatsappMessage);
-
-
-
-/* CART */
+loadBlouseDetails();
 
 function addCurrentProductToCart() {
-
-    addToCart(
-        currentProduct.name,
-        quantity
-    );
-
+    if (!currentProduct) return;
+    addToCart(currentProduct.name, quantity);
 }
-
-
-/* WISHLIST */
 
 function addCurrentProductToWishlist() {
-
-    addToWishlist(
-        currentProduct.name
-    );
-
+    if (!currentProduct) return;
+    addToWishlist(currentProduct.name);
 }
-
-
-/* IMAGE VIEWER */
 
 function openImage(image) {
-
-    const modal =
-        document.getElementById("imageModal");
-
-    const zoomedImage =
-        document.getElementById("zoomedImage");
+    const modal = document.getElementById("imageModal");
+    const zoomedImage = document.getElementById("zoomedImage");
 
     if (modal && zoomedImage) {
-
         zoomedImage.src = image;
-
         modal.style.display = "flex";
-
     }
-
 }
-
 
 function closeImage() {
-
-    const modal =
-        document.getElementById("imageModal");
+    const modal = document.getElementById("imageModal");
 
     if (modal) {
-
         modal.style.display = "none";
-
     }
-
 }
-
 </script>
 
-
-<script src="script.js"></script>
 
 
 </body>
